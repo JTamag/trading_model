@@ -59,7 +59,7 @@
     "flat cost per side; weights not drifted between rebalances; no taxes"
   ],
   "experiment": "exp_001_baseline",
-  "git_commit": "d424d7b",
+  "git_commit": "ebabfff",
   "variants": [
     "momentum (no costs)",
     "momentum (with costs)",
