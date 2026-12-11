@@ -4,6 +4,24 @@ Research question: on liquid large-cap stocks, does a machine-learning ranker ad
 value over a simple momentum baseline and over buy-and-hold, after realistic costs
 and with leakage-free validation, and does it hold up in live paper trading?
 
+## Findings so far
+
+Monthly top-10 momentum on 40 large caps, 2010–2026, 20 bps per side:
+
+| Strategy | CAGR | Sharpe | Max drawdown |
+|---|---:|---:|---:|
+| Momentum (net of costs) | 20.1% | 1.03 | -30.2% |
+| Momentum + 200-day trend filter (net) | 13.0% | 0.84 | -30.4% |
+| Equal-weight universe* | 18.1% | 1.10 | -31.5% |
+| Buy & hold SPY | 14.9% | 0.91 | -33.7% |
+
+\*No costs applied.
+
+- Momentum does not beat simply holding all 40 stocks equally on a risk-adjusted basis.
+- Most of the edge over SPY comes from the stock list: these are today's large caps, picked with hindsight.
+- The trend filter was rejected: it cost about 7 points of CAGR and did not reduce drawdown.
+- Next: an ML ranker has to beat equal-weight and plain momentum, net of costs, on data held out from 2024 onwards.
+
 ## Setup
     python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
     pip install -r requirements.txt

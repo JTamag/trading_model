@@ -59,7 +59,7 @@
     "flat cost per side; weights not drifted between rebalances; no taxes"
   ],
   "experiment": "exp_002_equal_weight_benchmark",
-  "git_commit": "FILL AFTER COMMITTING the equal-weight edit to baseline.py",
+  "git_commit": "17af17c",
   "variants": [
     "momentum (no costs)",
     "momentum (with costs)",
