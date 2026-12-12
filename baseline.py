@@ -77,10 +77,12 @@ def backtest(prices: pd.DataFrame, W: pd.DataFrame, cost_bps: float, delay: int)
 def perf_stats(daily: pd.Series, turnover: pd.Series | None = None) -> dict:
     eq = (1 + daily).cumprod()
     years = len(daily) / 252
+    daily_vol = daily.std()
     out = {
         "CAGR": eq.iloc[-1] ** (1 / years) - 1,
-        "Vol": daily.std() * np.sqrt(252),
-        "Sharpe": daily.mean() / daily.std() * np.sqrt(252) if daily.std() > 0 else np.nan,
+        "Vol": daily_vol * np.sqrt(252),
+        # Floating-point noise can leave a tiny non-zero std on a constant series
+        "Sharpe": daily.mean() / daily_vol * np.sqrt(252) if daily_vol > 1e-12 else np.nan,
         "MaxDD": (eq / eq.cummax() - 1).min(),
     }
 

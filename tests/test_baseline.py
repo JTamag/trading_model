@@ -109,6 +109,13 @@ def test_perf_stats_constant_return():
     stats = B.perf_stats(daily)
     assert stats["CAGR"] == pytest.approx((1 + r) ** 252 - 1)
     assert stats["MaxDD"] == pytest.approx(0.0)
+    assert np.isnan(stats["Sharpe"])  # zero volatility
+
+
+def test_perf_stats_sharpe_matches_definition():
+    daily = pd.Series([0.01, -0.005, 0.002, 0.004] * 63)
+    expected = daily.mean() / daily.std() * np.sqrt(252)
+    assert B.perf_stats(daily)["Sharpe"] == pytest.approx(expected)
 
 
 def test_perf_stats_sharpe_is_nan_for_a_strategy_in_cash():
