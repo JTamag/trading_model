@@ -26,6 +26,15 @@ Monthly top-10 momentum on 40 large caps, 2010–2026, 20 bps per side:
     python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
     pip install -r requirements.txt
 
+## Tests
+    pip install -r requirements-dev.txt
+    pytest
+
+The tests run on synthetic prices (no download) and cover the momentum signal,
+month-end rebalancing, the execution delay that prevents look-ahead, trading
+costs, performance metrics and experiment tracking. GitHub Actions runs them on
+every push.
+
 ## Run (from this folder)
 
 ### 1. Explore data
