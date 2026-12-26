@@ -1,6 +1,6 @@
 # What can machine learning still predict about stocks?
 
-**[Read the paper (PDF, 11 pages)](paper/paper.pdf)** · [All results and methods](docs/DETAILS.md) · [Every experiment](log.md)
+**[Read the paper (PDF, 12 pages)](paper/paper.pdf)** · [All results and methods](docs/DETAILS.md) · [Every experiment](log.md)
 
 Two machine learning models, ridge and LightGBM, against simple rules, in a fair test with trading costs.
 On S&P 500 stocks from 2013 to November 2026, they showed no sign of knowing which would rise the most. They

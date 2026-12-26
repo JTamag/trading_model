@@ -59,8 +59,10 @@ weights in the same way as the model, but it sees 4 numbers for each stock inste
   Marvell Technology, Lumentum, Intel, Ciena, Micron Technology, Bloom Energy, Western Digital,
   Corning and Seagate Technology. This is not scored, because December was not over.
 - **Stocks swing again every third month.** Beyond a stock's usual swing, the months 3, 6, 9 and 12
-  before say more about the next month than the months around them. Companies report their results every
-  three months, and the test below the picture asks whether that is the reason.
+  before say more about the next month than the months around them. This pattern is already known:
+  [Heston et al. (2026)](https://doi.org/10.1093/rfs/hhag057) found it in the swings of US stocks, only
+  on days when analysts change their profit forecasts. Companies report their results every three months,
+  and the test below the picture asks whether that is the reason.
 
 <img src="three_month_pattern.png" width="480" alt="Twelve bars, one for each of the last 12 months: how much that month tells about next month's swing. The bars for 3, 6, 9 and 12 months before stand out.">
 
@@ -322,7 +324,9 @@ same service (`report_dates.py`).
   daily returns, the same days for both, and scores on blocks of 6 months.
 - **Cash:** the Sharpe ratio uses daily returns minus the Treasury bill rate in Kenneth French's
   daily factors. The saved tables of experiments 1 to 5 and the final check do not subtract it.
-  The tables above do: they are the same runs, rebuilt exactly, from `results/replay/`.
+  The tables above do: they are the same runs, rebuilt exactly, from `results/replay/`. No model or
+  return changed, but one result became less clear: in 2024 to 2026, both models had been clearly behind
+  owning every stock equally, and now both ranges include zero.
 - **Experiments tried:** fourteen runs in total, all in `results/runs.csv` and `log.md`. They cover
   five strategy versions on stocks (momentum on the 40 stocks, the same with a trend filter,
   momentum on the index members, ridge and LightGBM), the final check, two runs of the danger
