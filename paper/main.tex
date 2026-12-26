@@ -1,17 +1,463 @@
-\documentclass[11pt]{article}
-\usepackage{graphicx}   % for the pictures in figures/
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\linespread{0.97}                 % lines a little closer, so that the paper fits on 11 pages
+\usepackage{array,booktabs}       % tables
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[section]{placeins}    % keeps every table and picture inside its section
+\usepackage{tikz}                 % the pictures are drawn in this file
+\usepackage{enumitem}             % less space between the points of a list
+\setlist{topsep=4pt,itemsep=3pt,parsep=0pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}     % a little less space around tables and pictures
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\widowpenalty=10000 \clubpenalty=10000              % no single lines at the top or bottom of a page
+\usepackage[round]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% Colours: blue for winners, orange for danger, grey for simple rules
+\definecolor{win}{HTML}{1F5FBF}
+\definecolor{danger}{HTML}{E0691F}
+\definecolor{simple}{gray}{0.55}
+\tikzset{axis/.style={black!45}, note/.style={font=\scriptsize, inner sep=1.5pt}}
 
 \title{What can machine learning still predict about stocks?}
-\author{Jo\~ao Tamagnini}
+\author{João Tamagnini\\[2pt] \small BSc student in Computer Engineering, Instituto Superior Técnico, Lisbon}
+\date{December 2026}
 
 \begin{document}
 
 \maketitle
 
-This paper is in progress.
+\begin{abstract}
+We test what two machine learning models, ridge and LightGBM, can still predict about stocks when the test is fair and trading is not free. On the companies that were really in the S\&P 500 on each date, from 2013 to November 2026, we see no sign that the models can pick winners. The rank correlation between ridge's order and the next month's returns is 0.00. In 2013 to 2023, ridge earned 11.3\% a year before trading costs and 8.1\% after them, against 12.4\% and 12.2\% for owning every stock equally. The same models can rank which stocks will swing most next month, with a rank correlation of 0.70 to 0.73. But simple guesses already reach 0.65 to 0.69, and most of the gain comes from giving the models more information, not from machine learning itself. In an exploratory test, the companies' quarterly reports explained roughly half to 78\% of ridge's lead over a standard formula. On US industries, the models found a real pattern from 1950 to 1999, but simple 12-month momentum earned as much, although it ranked the industries slightly worse. Since 2000, a faint pattern may remain, but it did not pay after costs. In every test, a simple rule came close to the models or beat them.
+\end{abstract}
 
-% Turn these two on with the first citation:
-% \bibliographystyle{plain}
-% \bibliography{references}
+\section{Introduction}
+\label{sec:intro}
+
+Many products promise that artificial intelligence can pick winning stocks. This paper checks how much two machine learning models can really predict about stocks when the test is fair and trading is not free.
+
+We ask one question: what can machine learning still predict about stocks? We test it on the companies that were really in the S\&P 500 on each date, from 2013 to November 2026, and on US industries since 1950. We always compare the models with something simple. We find three things:
+
+\begin{enumerate}
+  \item \textbf{Winners:} we see no sign that the models can pick them. Their order of the stocks says almost nothing about the next month's returns. Owning every stock equally earned more, and most random pickers did better.
+  \item \textbf{Danger:} the models can rank which stocks will swing most next month, a little better than simple guesses. Most of that gain comes from giving them more information, the swing in each of the last 12 months, and not from machine learning itself.
+  \item \textbf{The past:} on US industries, the models beat a common momentum rule from 1950 to 1999, but another simple rule earned as much, although it ranked the industries slightly worse. Since 2000, a faint pattern may remain, but it did not pay after costs.
+\end{enumerate}
+
+These results matter to anyone who sees a promising score or backtest. A model can look impressive until it is compared with a simple rule, and this paper shows how much that comparison changes the story. The code and every saved result are public.\footnote{\url{https://github.com/JTamag/ml-vs-momentum}}
+
+\section{Related work}
+\label{sec:related}
+
+\citet*{gu2020} compare many machine learning methods on nearly 30,000 US stocks and find large gains for investors, with trees and neural networks doing best. Their models also work on the 1,000 largest companies, so company size alone does not explain why ours did not. Our study is much smaller: about 840 companies and ten measures, against more than 900 inputs. It also covers later years, 2013 to 2026, while their test ends in 2016. We cannot tell which of these differences matters most.
+
+Other studies show how such gains shrink in practice. \citet*{avramov2023} find that the profits of deep learning strategies shrink considerably without very small or distressed companies, and that trading costs reduce them further. They also report that buying on these signals still paid in recent years, up to 2017, which we do not find. Section~\ref{sec:discussion} comes back to this. \citet*{green2017} test 94 company characteristics and find that, outside very small companies, trading on them has not clearly paid since 2003. \citet{mclean2016} follow 97 published patterns and find that their returns fall by 58\% after publication. \citet{novymarx2016} show that few strategies that replace more than half of their portfolio every month survive trading costs. Ours replace 60 to 75\%.
+
+Simple rules are also hard to beat. Buying recent winners, called momentum, goes back to \citet{jegadeesh1993}. \citet{moskowitz1999} document it in US industries between 1963 and 1995, and \citet*{arnott2018} find that it stopped working there around 2000. Our results agree with both, and follow the pattern up to 2026. \citet*{demiguel2009} test 14 ways to build a portfolio and find that none is consistently better than owning everything equally. That is why owning every stock equally is one of the two strategies that our models have to beat.
+
+Swings are easier to predict than returns. \citet{corsi2009} introduced HAR, the standard formula we compare with. \citet*{christensen2023} find that machine learning beats it for stocks in the Dow Jones index, and \citet{filipovic2021} predict the swings of many US stocks better than earlier studies did. But \citet{chassot2026} find that, on 1,445 US stocks, machine learning does not beat a HAR that is fitted with care. With a monthly ranking of all the companies in the S\&P 500, we find a small gain over HAR, and most of it comes from more information.
+
+What we add is a test that puts winners and danger side by side, with the same models, on recent years and with free data.
+
+\section{Data and method}
+\label{sec:data}
+
+\subsection{Data}
+
+We use the companies that were really in the S\&P 500 on each date, from a free public list.\footnote{\url{https://github.com/fja05680/sp500}} Today's list only contains companies that did well enough to be there, so testing on it gives away part of the answer. This is called survivorship bias. In our first version, momentum made 20.1\% a year on 40 of today's big stocks, from 2010 to 2026, when an S\&P 500 fund made 14.9\%. On the real members it made 11.1\%, from 2013 to 2023, when the fund made 13.4\%. The two tests are not the same: the years differ, and the first one held ten stocks while the second held 50. But the list alone was already a big help. Simply owning those 40 stocks equally made 18.1\% a year before costs, against the fund's 14.9\%.
+
+Daily prices, with dividends included, come from three free sources: Yahoo Finance, Tiingo and Nasdaq's WIKI prices. We found none for 49 of the 890 companies, mostly ones that left the index in 2008 to 2010. Some companies leave because they fail, so missing them could make results look slightly better. From 2013 on, when our tests start, less than 1\% of the data is missing. Most of what is missing falls in the years before that, so it could also affect what the models learned. When two sources disagreed by more than 10 points on a day, a third one decided or we checked it by hand. This changed 17 days, and every choice made by hand is listed with the code. As a check, we compared our portfolio of every stock in equal amounts with RSP, a real fund that does the same. Their monthly returns move almost exactly together, with a correlation of 0.9994 in 2013 to 2023.
+
+The stock data starts in 2008. To look further back, we also use daily returns of 49 groups of US companies from Kenneth French's free data library,\footnote{\url{https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html}} which start in 1926. The interest on cash comes from there too. Two tests add free data from the SEC, the US market regulator: figures from the reports that companies file (Section~\ref{sec:winners}), and the days on which they announced their results (Section~\ref{sec:danger}). In every prediction, both count only from the day they were filed.
+
+\subsection{The models}
+
+On the last trading day of each month, a model looks at ten measures of every stock (Table~\ref{tab:measures}). It gives each stock a score, picks the 50 best and buys them in equal amounts the next day. The ones that dropped out are sold. A company that is taken over becomes cash at its last price, and one that goes bankrupt loses everything.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The ten measures that the models see. Each one is turned into a rank among that day's stocks, from $-$0.5 for the lowest to 0.5 for the highest. A missing value counts as 0, the middle.}
+  \label{tab:measures}
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Measure & What it is \\
+    \midrule
+    Return over 12, 6 and 3 months & Three measures, each skipping the most recent month \\
+    Return over the last month & The month that the three above skip \\
+    Volatility & How much the price swung from day to day, over 63 days \\
+    Beta & How strongly it moves with the whole market, over 252 days \\
+    Largest daily gain & The best single day of the last 21 days \\
+    Distance from the high & Today's price, divided by the highest price of the last 252 days \\
+    Trading value & The money traded on a typical day, over 63 days \\
+    Volume trend & The money traded a day, last 21 days against last 252 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The models learn to predict one thing: how each stock's return over the next month will rank among all the members. Section~\ref{sec:danger} uses the same models to predict its next swing instead. We test two models.
+
+\textbf{Ridge} \citep{hoerl1970} adds up the measures with weights. It chooses the weights $w$ that make this sum as small as possible:
+\begin{equation}
+  \sum_{i} \bigl(y_i - w \cdot x_i\bigr)^2 + \lambda \sum_{j} w_j^2 .
+\end{equation}
+Here $x_i$ holds the ten measures of one stock in one month, and $y_i$ is the rank of its next return, on the same scale. The first part is the error of the prediction. The second part charges for large weights, and we fixed $\lambda = 1$ in advance. The models learn from tens of thousands of rows, so this charge is small and our ridge is close to plain linear regression.
+
+\textbf{LightGBM} \citep{ke2017} combines hundreds of small decision trees, each one correcting the ones before it, so it can learn effects that depend on more than one measure at a time. Each December, the size of the trees is chosen on the last 24 months of the data it learns from. Appendix~\ref{sec:settings} lists every setting.
+
+\subsection{Fair testing}
+
+Each December, the models are retrained only on months whose results were already known. Using later months would let them see into the future. So every test result in this paper is out of sample: it comes from months that the model had not learned from. For stocks, we test on 2013 to 2023 first, then on January 2024 to November 2026. Figure~\ref{fig:timeline} shows the years.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize]
+    \node[anchor=east] at (0,0.32) {S\&P 500 stocks};
+    \node[anchor=east] at (0,-1.13) {US industries};
+    \foreach \y/\a/\b/\e/\s/\f/\t/\l in {0/3.40/10.90/12.90/2008/2013/2024/Nov 2026, -1.45/2.90/9.45/12.90/1928/1950/2000/Oct 2026} {
+      \fill[black!12] (0.15,\y) rectangle (\a,\y+0.65);
+      \fill[win!35] (\a,\y) rectangle (\b,\y+0.65);
+      \fill[win] (\b,\y) rectangle (\e,\y+0.65);
+      \node at (0.075+\a/2,\y+0.325) {learning only};
+      \node at (\a/2+\b/2,\y+0.325) {first test};
+      \node[white] at (\b/2+\e/2,\y+0.325) {final test};
+      \node[below, note] at (0.35,\y) {\s};
+      \node[below, note] at (\a,\y) {\f};
+      \node[below, note] at (\b,\y) {\t};
+      \node[below, note] at (\e-0.2,\y) {\l};
+    }
+  \end{tikzpicture}
+  \caption{Which years were used for what. Learning goes on during the tests: each December, the models learn again from all the months before it.}
+  \label{fig:timeline}
+\end{figure}
+
+We ran each final test only once, after fixing all the rules, because repeating it and keeping the best result would make the models look better than they are. For danger, industries and company financials, we also wrote down the possible conclusions before the final run, and the public history of the code shows the order.\footnote{One thing changed after the first final test: our Sharpe ratios did not subtract the interest on cash at first. We corrected this for every strategy. No model or return changed, but one result became less clear: in 2024 to 2026, both models had been clearly behind owning every stock equally, and now both ranges include zero.} The first tests deserve less trust. While choosing the rules, we had already taken quick looks at danger in 2013 to 2023 and at industries in 1950 to 1999. Our first version, on 40 stocks, had also seen 2024 to 2026, but only for momentum and for owning every stock equally. The ten measures carry some hindsight as well. We chose them because earlier studies had linked them to returns, and some of those studies used years that we test on: \citet{moskowitz1999}, for example, look at US industries from 1963 to 1995. This could make our industry results before 2000 look a little better than they should.
+
+\citet*{arnott2019} ask researchers to keep track of everything they try. We made fourteen numbered runs in total, all listed with the code, including the ones that failed. A few later calculations, such as 12-month momentum since 2000, are saved separately. We also tested the code itself on made-up data: later prices change no earlier prediction, shuffled results score near zero, and a pattern planted on purpose is found.
+
+\subsection{How we judge a result}
+
+We measure two things. The first is the \textbf{score}: the rank correlation between a model's order of the stocks and what really happened in the next month, averaged over all months. In finance, it is called the information coefficient. A score of 0 means guessing and 1 means a perfect order.
+
+The second is \textbf{money}. We subtract 0.2\% from every trade, because trading is never free. This cost is our own assumption. A model must then beat two simple strategies: momentum, which buys the 50 stocks that rose most over six months, skipping the most recent one, and owning every stock equally, which takes no skill. We compare Sharpe ratios, the return for the risk taken: the yearly return above cash, divided by its volatility.
+
+Every comparison comes with a 90\% range, which shows how far luck could move the number. We get it with a block bootstrap: we rebuild the history 10,000 times from random blocks of 21 days, or of six months for scores, and keep the middle 90\% of the results. If the range includes zero, luck could explain the difference. \citet{ledoit2008} recommend a more refined version of this idea for Sharpe ratios. With 95\% ranges, none of our main conclusions would change. A few small results would no longer be clear, and we point them out where they appear.
+
+\section{One test, three answers}
+\label{sec:three}
+
+Table~\ref{tab:scores} puts the three questions side by side. For winners, the score is zero or close to it: the order says almost nothing about which stocks will rise. For danger, the score is high, and it was above zero in all 165 months that we could score.\footnote{December 2023 and November 2026 have no score: their results came one day after each test period had closed.} For industries, it was small but clearly above zero before 2000, and it has been much closer to zero since then.
+
+\begin{table}[htbp]
+  \centering
+  \caption{How well each model ranks what happens next month (0 is guessing, 1 is a perfect order), with 90\% ranges.}
+  \label{tab:scores}
+  \small
+  \begin{tabular}{llcc}
+    \toprule
+    What is ranked & Years & Ridge & LightGBM \\
+    \midrule
+    Winners, S\&P 500 stocks & 2013 to 2023 & 0.001 [$-$0.018, 0.019] & 0.010 [$-$0.006, 0.025] \\
+    & 2024 to 2026 & 0.003 [$-$0.022, 0.030] & 0.010 [$-$0.009, 0.029] \\
+    \addlinespace
+    Danger, S\&P 500 stocks & 2013 to 2023 & 0.701 [0.686, 0.716] & 0.708 [0.694, 0.722] \\
+    & 2024 to 2026 & 0.724 [0.703, 0.746] & 0.732 [0.710, 0.754] \\
+    \addlinespace
+    Winners, US industries & 1950 to 1999 & 0.092 [0.074, 0.110] & 0.086 [0.071, 0.102] \\
+    & 2000 to 2026 & 0.028 [0.005, 0.051] & 0.021 [0.000, 0.042] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Figure~\ref{fig:fifths} shows the first two questions in another way. Every month, we sort the stocks by ridge's order and split them into five equal groups. If the order knows something, the bars rise from left to right. The stocks that ridge liked most earned no more than the others, but the stocks it feared most did swing the most.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1.36cm, y=0.19cm, font=\footnotesize]
+    \node[anchor=west] at (0.45,20.5) {(a) Winners: yearly return, in \%};
+    \foreach \x/\a/\b in {1/15.5/15.2, 2/12.1/15.2, 3/10.6/13.8, 4/11.6/10.0, 5/11.6/13.0} {
+      \fill[win] (\x-0.40,0) rectangle (\x-0.01,\a);
+      \fill[win!40] (\x+0.01,0) rectangle (\x+0.40,\b);
+      \node[above, note] at (\x-0.205,\a) {\a};
+      \node[above, note] at (\x+0.205,\b) {\b};
+    }
+    \draw[axis] (0.5,0) -- (5.5,0);
+    \node[below] at (1,0) {liked least};
+    \node[below] at (5,0) {liked most};
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}[x=1.36cm, y=0.0708cm, font=\footnotesize]
+    \node[anchor=west] at (0.45,55) {(b) Danger: how much they swung, in \%};
+    \foreach \x/\a/\b in {1/18.7/19.5, 2/22.1/23.8, 3/25.3/27.7, 4/29.5/33.1, 5/39.9/46.0} {
+      \fill[danger] (\x-0.40,0) rectangle (\x-0.01,\a);
+      \fill[danger!45] (\x+0.01,0) rectangle (\x+0.40,\b);
+      \node[above, note] at (\x-0.205,\a) {\a};
+      \node[above, note] at (\x+0.205,\b) {\b};
+    }
+    \draw[axis] (0.5,0) -- (5.5,0);
+    \node[below] at (1,0) {feared least};
+    \node[below] at (5,0) {feared most};
+  \end{tikzpicture}
+  \caption{What happened to the S\&P 500 stocks after ridge ranked them, in five equal groups. Dark bars are 2013 to 2023 and light bars are 2024 to November 2026. Returns are before costs, and swings are yearly rates.}
+  \label{fig:fifths}
+\end{figure}
+
+\section{Picking winners fails}
+\label{sec:winners}
+
+Neither model beat the simple strategies, or a plain S\&P 500 fund. Table~\ref{tab:winners} shows the yearly returns before and after trading costs, and Figure~\ref{fig:money}a shows what \$10,000 became.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Picking 50 S\&P 500 stocks every month: yearly return before and after trading costs, and Sharpe ratio after costs.}
+  \label{tab:winners}
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{2013 to 2023} & \multicolumn{3}{c}{2024 to November 2026} \\
+    \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+    Strategy & Before & After & Sharpe & Before & After & Sharpe \\
+    \midrule
+    Ridge & 11.3\% & 8.1\% & 0.41 & 11.2\% & 8.0\% & 0.26 \\
+    LightGBM & 9.6\% & 5.7\% & 0.32 & 12.0\% & 8.2\% & 0.28 \\
+    Momentum & 13.3\% & 11.1\% & 0.57 & 17.9\% & 15.6\% & 0.51 \\
+    Every stock equally & 12.4\% & 12.2\% & 0.67 & 13.6\% & 13.3\% & 0.63 \\
+    S\&P 500 fund (SPY) & 13.4\% & 13.4\% & 0.76 & 17.7\% & 17.6\% & 0.80 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Is it just bad luck? In 2013 to 2023, ridge's Sharpe ratio was 0.26 lower than owning every stock equally, with a 90\% range from $-$0.44 to $-$0.10. Zero is outside this range, so bad luck alone is an unlikely explanation. In 2024 to 2026, it was 0.37 lower, with a range from $-$0.87 to $+$0.06. This range includes zero, so these three years alone do not settle it.
+
+Trading costs explain more than half of the gap in yearly return, in both periods. The models replaced about 60 to 75\% of their portfolio every month (their turnover), which cost them 3 to 4 points a year, while owning every stock equally cost about 0.2. Even before costs, they earned less than owning every stock equally. But for ridge, luck could explain what is left: before costs, its Sharpe ratio in 2013 to 2023 was 0.13 lower, with a range from $-$0.30 to $+$0.02. For LightGBM it was 0.19 lower [$-$0.37, $-$0.04], so luck is an unlikely explanation there. With half the cost for every trade, ridge would have earned 9.7\% a year in 2013 to 2023, still less than owning every stock equally.
+
+In short, the models lost mostly because they traded a lot without knowing which stocks would rise. Every swap costs 0.4\%: 0.2\% to sell the old stock and 0.2\% to buy the new one. With a score of about zero, there is no reason to expect the new stock to do better than the old one, so the models paid this price for almost nothing. Trading this much only makes sense when the new picks are clearly better.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=0.385cm, y=0.068cm, font=\footnotesize]
+    \node[anchor=west] at (-1.6,75) {(a) What \$10,000 became, in thousands};
+    \foreach \y in {0,20,40,60} { \draw[black!15] (0,\y) -- (13.92,\y); \node[left, note] at (0,\y) {\y}; }
+    \foreach \x/\l in {1/2014, 4/2017, 7/2020, 10/2023, 13/2026} \node[below, note] at (\x,-1) {\l};
+    \draw[simple!70, line width=0.7pt] plot coordinates {(0,10)(0.25,10.8)(0.5,11.1)(0.75,11.6)(1,12.9)(1.25,13.1)(1.5,13.8)(1.75,13.9)(2,14.6)(2.25,14.7)(2.5,14.8)(2.75,13.8)(3,14.8)(3.25,15.0)(3.5,15.4)(3.75,15.9)(4,16.6)(4.25,17.5)(4.5,18.1)(4.75,18.9)(5,20.2)(5.25,20.0)(5.5,20.7)(5.75,22.2)(6,19.2)(6.25,21.8)(6.5,22.8)(6.75,23.2)(7,25.2)(7.25,20.3)(7.5,24.4)(7.75,26.6)(8,29.9)(8.25,31.8)(8.5,34.4)(8.75,34.6)(9,38.5)(9.25,36.7)(9.5,30.8)(9.75,29.3)(10,31.5)(10.25,33.8)(10.5,36.7)(10.75,35.6)(11,39.7)(11.25,44.0)(11.5,45.9)(11.75,48.5)(12,49.8)(12.25,47.6)(12.5,52.8)(12.75,57.1)(13,58.6)(13.25,56.0)(13.5,64.5)(13.75,66.0)(13.92,63.4)};
+    \draw[black!75, line width=0.9pt] plot coordinates {(0,10)(0.25,11.0)(0.5,11.3)(0.75,12.1)(1,13.3)(1.25,13.7)(1.5,14.4)(1.75,14.3)(2,15.1)(2.25,15.4)(2.5,15.3)(2.75,14.1)(3,14.8)(3.25,15.2)(3.5,15.6)(3.75,16.3)(4,17.0)(4.25,17.8)(4.5,18.3)(4.75,18.9)(5,20.1)(5.25,19.9)(5.5,20.5)(5.75,21.6)(6,18.5)(6.25,21.3)(6.5,22.1)(6.75,22.3)(7,24.0)(7.25,17.4)(7.5,21.3)(7.75,22.7)(8,27.0)(8.25,30.1)(8.5,32.2)(8.75,32.1)(9,35.0)(9.25,34.0)(9.5,29.2)(9.75,27.8)(10,31.0)(10.25,32.0)(10.5,33.2)(10.75,31.6)(11,35.5)(11.25,38.3)(11.5,37.3)(11.75,40.9)(12,40.0)(12.25,39.8)(12.5,41.9)(12.75,43.9)(13,44.5)(13.25,44.6)(13.5,49.3)(13.75,48.6)(13.92,50.9)};
+    \draw[simple, densely dashed, line width=0.7pt] plot coordinates {(0,10)(0.25,11.0)(0.5,11.4)(0.75,12.6)(1,13.9)(1.25,14.2)(1.5,14.4)(1.75,14.5)(2,15.0)(2.25,15.8)(2.5,15.4)(2.75,14.5)(3,15.3)(3.25,15.5)(3.5,15.9)(3.75,16.3)(4,17.2)(4.25,17.5)(4.5,17.5)(4.75,19.2)(5,20.7)(5.25,20.9)(5.5,22.4)(5.75,23.7)(6,19.5)(6.25,22.1)(6.5,23.4)(6.75,23.3)(7,23.9)(7.25,18.7)(7.5,22.3)(7.75,24.1)(8,28.0)(8.25,33.6)(8.5,35.2)(8.75,33.2)(9,34.7)(9.25,30.9)(9.5,27.7)(9.75,27.1)(10,28.9)(10.25,28.2)(10.5,30.3)(10.75,28.3)(11,31.7)(11.25,34.9)(11.5,34.2)(11.75,35.3)(12,36.3)(12.25,33.9)(12.5,37.0)(12.75,40.7)(13,41.0)(13.25,44.4)(13.5,57.4)(13.75,53.3)(13.92,48.3)};
+    \draw[win, line width=1pt] plot coordinates {(0,10)(0.25,10.9)(0.5,11.6)(0.75,12.3)(1,13.1)(1.25,13.5)(1.5,14.1)(1.75,14.0)(2,14.1)(2.25,14.5)(2.5,14.8)(2.75,13.7)(3,13.9)(3.25,14.0)(3.5,14.5)(3.75,14.8)(4,14.7)(4.25,15.5)(4.5,15.4)(4.75,16.0)(5,16.7)(5.25,16.4)(5.5,16.0)(5.75,16.8)(6,13.8)(6.25,16.1)(6.5,17.6)(6.75,18.5)(7,19.2)(7.25,12.9)(7.5,17.5)(7.75,17.6)(8,20.1)(8.25,21.9)(8.5,24.0)(8.75,22.9)(9,24.6)(9.25,23.2)(9.5,19.6)(9.75,18.7)(10,20.0)(10.25,21.2)(10.5,21.3)(10.75,20.5)(11,23.4)(11.25,25.6)(11.5,24.8)(11.75,27.2)(12,25.8)(12.25,24.9)(12.5,26.6)(12.75,26.7)(13,27.5)(13.25,25.5)(13.5,28.8)(13.75,29.3)(13.92,29.3)};
+    \draw[win, densely dashed, line width=0.9pt] plot coordinates {(0,10)(0.25,11.1)(0.5,11.4)(0.75,12.0)(1,12.7)(1.25,13.2)(1.5,13.6)(1.75,13.3)(2,13.1)(2.25,13.2)(2.5,12.7)(2.75,11.6)(3,12.0)(3.25,12.5)(3.5,13.0)(3.75,13.5)(4,13.6)(4.25,14.2)(4.5,14.5)(4.75,15.1)(5,15.6)(5.25,14.8)(5.5,15.0)(5.75,15.7)(6,13.2)(6.25,15.5)(6.5,16.2)(6.75,16.9)(7,17.8)(7.25,12.6)(7.5,16.1)(7.75,16.6)(8,18.5)(8.25,19.1)(8.5,20.1)(8.75,19.2)(9,21.3)(9.25,20.6)(9.5,17.0)(9.75,16.0)(10,17.6)(10.25,18.2)(10.5,17.5)(10.75,16.3)(11,18.4)(11.25,20.2)(11.5,19.1)(11.75,20.7)(12,19.8)(12.25,18.8)(12.5,20.5)(12.75,20.7)(13,20.8)(13.25,19.5)(13.5,23.1)(13.75,22.8)(13.92,23.1)};
+    \draw[axis] (0,0) -- (13.92,0);
+    \foreach \y/\l/\c in {63.4/S\&P 500 fund/simple, 53.0/Every stock/black!75, 46.6/Momentum/simple, 30.0/Ridge/win, 22.6/LightGBM/win} \node[right, note, text=\c] at (14.05,\y) {\l};
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}[x=0.92cm, y=0.0315cm, font=\footnotesize]
+    \node[anchor=west] at (8.75,162) {(b) Random pickers, yearly return in \%};
+    \foreach \x/\h in {9.25/1, 9.5/2, 10/5, 10.25/6, 10.5/13, 10.75/35, 11/35, 11.25/39, 11.5/62, 11.75/77, 12/86, 12.25/79, 12.5/77, 12.75/96, 13/103, 13.25/79, 13.5/69, 13.75/45, 14/20, 14.25/20, 14.5/21, 14.75/14, 15/9, 15.25/2, 15.5/1, 15.75/1, 16/1, 16.25/2}
+      \fill[black!22] (\x+0.01,0) rectangle (\x+0.24,\h);
+    \draw[axis] (9,0) -- (16.7,0);
+    \foreach \x in {10,12,14,16} \node[below, note] at (\x,-2) {\x};
+    \draw[win, densely dashed, line width=1pt] (10.36,0) -- (10.36,112) node[above left, align=right, note, text=win, xshift=6pt] {LightGBM\\beat 10};
+    \draw[win, line width=1pt] (11.39,0) -- (11.39,125) node[above, align=center, note, text=win] {Ridge\\beat 118};
+    \draw[black!75, line width=1pt] (14.61,0) -- (14.61,112) node[above, align=center, note] {Momentum\\beat 960};
+  \end{tikzpicture}
+  \caption{(a) Growth of \$10,000 after trading costs, January 2013 to November 2026. (b) Yearly return before costs of 1,000 random pickers, January 2013 to October 2026, and how many each strategy beat.}
+  \label{fig:money}
+\end{figure}
+
+Random pickers did better. We compared the models with 1,000 random pickers, who each drew 50 stocks every month. A model with real skill should beat most of them. Before costs, ridge beat only 118 and LightGBM only 10 (Figure~\ref{fig:money}b). LightGBM's score of 0.010 does not contradict this, because it is too small to tell apart from zero. Momentum beat 960, but that is no proof of skill: the pickers show the luck of drawing stocks, not the luck of the years. Momentum's Sharpe ratio in 2013 to 2023 was 0.10 lower than owning every stock equally [$-$0.39, $+$0.16].
+
+To see what the models really bet on, we split their gap to owning every stock equally, before costs, from January 2013 to October 2026, into six known styles: the five factors of \citet{fama2015} and momentum. Both models leaned against recent winners, which cost them about half a point a year, and held stocks that move with the market more than average, which earned them 1.0 to 1.5 points. What no style explains is the part that could be skill, called alpha: $-$1.4 points a year for ridge [$-$4.5, $+$2.0] and $-$2.2 for LightGBM [$-$5.1, $+$0.8]. Neither is above zero, so neither model shows skill of its own. On the months it learned from, ridge scored 0.037 on average, but only 0.001 on the new months of 2013 to 2023. So what it learned did not hold: it was either noise, which is called overfitting, or a pattern that did not last.
+
+We see no sign that company financials help. We gave both models five figures from company reports: profit, its change, revenue growth, asset growth and debt. Companies only began to file these in a form that a program can read between 2009 and 2011, so this test starts in 2016. With them, ridge's Sharpe ratio rose by 0.04 in 2016 to 2023 [$-$0.07, $+$0.13] and by 0.05 in 2024 to 2026 [$-$0.09, $+$0.19]. LightGBM's changed by $-$0.01 [$-$0.15, $+$0.12] and by $-$0.07 [$-$0.33, $+$0.18]. All four ranges include zero, so luck could explain every change. If financials really do not help, one possible reason is that the reports are public: thousands of investors read them right away, so the price may already include the news. Our tests do not prove this.
+
+This test comes with four warnings. First, the same models had already used both periods without financials, so neither was new. Second, in 2024 to 2026 both models ranked the stocks slightly worse with financials: the score changed by $-$0.014 for ridge [$-$0.029, $-$0.001] and by $-$0.015 for LightGBM [$-$0.028, $-$0.003]. With 95\% ranges, only LightGBM's change would still be clear. Third, we checked our figures for 40 random reports against the printed versions. In 3 reports, one was more than 10\% off, counting three judgment calls as right. Fourth, the first year of learning matters a lot: in 2024 to 2026, LightGBM without financials earned 12.1\% a year when it learned from the end of 2011 on, but 8.2\% when it learned from 2008 on. Both are below the 13.3\% of owning every stock equally.
+
+\section{Danger can be ranked}
+\label{sec:danger}
+
+Danger is how much a stock's price swings from day to day, also called volatility. We measure it as the square root of the average squared daily return, turned into a yearly rate. It says nothing about direction: a stock can swing a lot and still end the month higher.
+
+Every month, the models rank the stocks by how much they will swing over the next month. They use the ten measures from Table~\ref{tab:measures} and each stock's swing in each of the last 12 months. We compare them with two simple guesses: that each stock will swing as much as it did over the last year, and HAR, a standard formula based on recent swings. Our HAR is a simple version of the original by \citet{corsi2009}: it weighs the swings over the last 5, 21, 63 and 252 days, measured from daily prices and turned into ranks, while the original uses prices within the day. It learns its weights in the same way as ridge, but it sees 4 numbers for each stock instead of 22. We chose ridge as the main model before the test (Table~\ref{tab:danger}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{How well each method ranks stocks by next month's swing, and its difference from HAR with the 90\% range, calculated before rounding. In round brackets: how many numbers it sees. $^*$Added later.}
+  \label{tab:danger}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{2013 to 2023} & \multicolumn{2}{c}{2024 to November 2026} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Method & Score & Minus HAR & Score & Minus HAR \\
+    \midrule
+    Ridge (22) & 0.701 & $+$0.036 [0.031, 0.041] & 0.724 & $+$0.037 [0.029, 0.045] \\
+    LightGBM (22) & 0.708 & $+$0.043 [0.038, 0.048] & 0.732 & $+$0.045 [0.037, 0.053] \\
+    Ridge, ten measures only (10) & 0.664 & 0.000 [$-$0.004, 0.003] & 0.684 & $-$0.002 [$-$0.009, 0.004] \\
+    HAR told about the reports$^*$ (6) & 0.693 & $+$0.028 [0.025, 0.031] & 0.716 & $+$0.029 [0.024, 0.035] \\
+    HAR (4) & 0.665 & -- & 0.687 & -- \\
+    As wild as last year (1) & 0.647 & $-$0.018 [$-$0.023, $-$0.013] & 0.679 & $-$0.007 [$-$0.013, $-$0.002] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The gain is small but steady. Ridge beat both simple guesses in both periods, by 0.036 to 0.054, and all four ranges are above zero. But the simple guesses already see most of the danger. A reader who saw only 0.72 would give the model too much credit.
+
+Most of the gain comes from more information, not from machine learning itself. HAR and ridge learn in the same way, so ridge can only be ahead because of what it sees. With only the ten measures it did no better than HAR, so its lead comes from the last 12 monthly swings. A more flexible model adds little: LightGBM sees the same 22 numbers as ridge but combines them more freely, which added 0.007 in 2013 to 2023 [0.005, 0.009] and 0.008 in 2024 to 2026 [0.006, 0.010], about a sixth of its lead over HAR. We made this comparison after seeing the results.
+
+Figure~\ref{fig:months} shows which of the 12 months help. Once we remove how wild a stock usually is, the swings of 3, 6, 9 and 12 months ago say more about next month than the months around them, in both periods. Companies report their results every three months, and \citet*{dubinsky2019} show that uncertainty about a stock's price is large around these reports. So we tested whether the reports are the reason.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1.05cm, y=13cm, font=\footnotesize]
+    \foreach \y in {0.05,0.10,0.15,0.20} { \draw[black!15] (0.45,\y) -- (12.55,\y); }
+    \foreach \y in {0,0.1,0.2} { \node[left, note] at (0.45,\y) {\y}; }
+    \foreach \x/\a/\b/\c in {1/0.150/0.098/simple, 2/0.119/0.091/simple, 3/0.192/0.192/danger, 4/0.042/0.049/simple, 5/0.031/0.035/simple, 6/0.105/0.109/danger, 7/-0.018/0.011/simple, 8/-0.019/-0.001/simple, 9/0.078/0.093/danger, 10/-0.039/-0.048/simple, 11/-0.046/-0.043/simple, 12/0.091/0.097/danger} {
+      \fill[\c] (\x-0.38,0) rectangle (\x-0.01,\a);
+      \fill[\c!45] (\x+0.01,0) rectangle (\x+0.38,\b);
+      \node[below, note] at (\x,-0.052) {\x};
+    }
+    \draw[axis] (0.45,0) -- (12.55,0);
+    \draw[line width=1pt] plot[mark=*, mark size=1.5pt] coordinates {(1,0.235) (2,0.164) (3,0.135) (4,0.071) (5,0.048) (6,0.028) (7,-0.002) (8,-0.009) (9,-0.012) (10,-0.037) (11,-0.035) (12,-0.009)};
+    \node[right, note] at (1.12,0.235) {without the report days};
+    \node[below] at (6.5,-0.078) {months ago};
+  \end{tikzpicture}
+  \caption{How much the swing of each past month says about next month's swing, as a rank correlation, after dividing both by the stock's swing over the last year. Dark bars are 2013 to 2023, light bars are 2024 to November 2026, and every third month is orange. The black line shows all 165 months without the report days.}
+  \label{fig:months}
+\end{figure}
+
+\textbf{The three-month pattern comes from the companies' own quarterly reports.} We left out the day of each announcement and the trading day after it, both from the past months and from the next month. Then 93\% of the pattern is gone (the black line in Figure~\ref{fig:months}): the lead of months 3, 6, 9 and 12 over the months around them falls from 0.107 to 0.007. Without two other days, ten trading days earlier, it stays at 0.108.
+
+\textbf{Told about the reports, the standard formula makes up 78\% of ridge's lead.} We gave HAR two more numbers: whether a report is due next month, which we guess from the announcements a year earlier, and how much the stock usually swings in such a month. \citet*{christensen2023} use the announcements too. Over all 165 months, HAR's score rose from 0.669 to 0.698. Ridge, with 0.706, stays 0.008 ahead [0.005, 0.011]. But the second number also says how wild the stock is in general, so 78\% may give the reports too much credit. Knowing only whether a report is due makes up half of the lead. And without the report days, ridge still leads HAR by 0.019 [0.017, 0.021], about half as much as before. So the reports explain roughly half to 78\% of ridge's lead.
+
+This test is exploratory: we thought of it after seeing the pattern, and all its years had been used before. But we fixed the rules, and a sentence for every possible answer, before the run, as the public history of the code shows. The two sentences in bold are the ones that came out, and each period alone leads to the same answers.
+
+What does the ranking mean in practice? In 2024 to 2026, 4.8\% of the fifth of stocks that ridge feared most fell by 20\% or more in a month, against 0.2\% of the fifth it feared least. We did not count this for the simple guesses, so it does not show that ridge is better than them.
+
+One caution remains: the return models had already used 2024 to 2026 once, so these years were not completely new.
+
+\section{An edge that faded}
+\label{sec:faded}
+
+The industry data lets us go back to 1950. The same two models, with the same settings, rank the groups every month and hold the top ten (Table~\ref{tab:industries}). There were 43 groups in 1950 and 49 later, and this data has no trading volume, so two of the ten measures stay blank. We fixed every rule before opening the years since 2000, and ran the models on them only once.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Picking ten US industries every month: yearly return before and after trading costs, and Sharpe ratio after costs. Momentum over 12 months was added after we saw the other results.}
+  \label{tab:industries}
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{1950 to 1999} & \multicolumn{3}{c}{2000 to October 2026} \\
+    \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+    Strategy & Before & After & Sharpe & Before & After & Sharpe \\
+    \midrule
+    Ridge & 19.5\% & 17.4\% & 0.93 & 11.5\% & 9.2\% & 0.46 \\
+    LightGBM & 19.6\% & 16.8\% & 0.87 & 10.9\% & 8.1\% & 0.40 \\
+    Momentum over 6 months & 16.1\% & 14.4\% & 0.67 & 11.9\% & 10.1\% & 0.47 \\
+    Momentum over 12 months & 19.0\% & 17.8\% & 0.87 & 12.4\% & 11.1\% & 0.51 \\
+    Every industry equally & 13.0\% & 12.9\% & 0.65 & 10.3\% & 10.2\% & 0.50 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Before 2000, the models worked. Ridge's Sharpe ratio was 0.28 higher than owning every industry equally [$+$0.17, $+$0.40], and 0.26 higher than 6-month momentum [$+$0.17, $+$0.35]. This shows that our method can find a pattern when there is one. It does not show that anyone could have got rich: trading cost far more back then, and nobody could easily buy a whole industry.
+
+But it did not take machine learning to earn this. Ridge leaned mostly on the last 12 months of returns, so we also tried momentum over 12 months. This simple rule earned as much as ridge: 17.8\% a year against 17.4\%. The difference in Sharpe is 0.06 [$-$0.01, $+$0.14], so luck could explain it. Ridge did rank the industries slightly better, with a score of 0.092 against 0.082. This lead is just above zero [0.001, 0.020], but not with a 95\% range, and it did not turn into more money.
+
+Since 2000, there is no proof of an edge. Before the run, we had decided to call the edge gone if ridge did not beat both simple strategies and its score had a t-statistic below 2, which means less than two standard errors above zero. Both happened: ridge reached only 1.72, and LightGBM 1.49. For ridge it was close: its range in Table~\ref{tab:scores} is just above zero, and so is its 95\% range [0.001, 0.055].\footnote{The t-statistic treats every month as separate. Our ranges keep six months together, and ridge's good and bad months partly cancelled out within them, so its range is a little narrower than the t-statistic suggests.} LightGBM's range starts at zero, and its 95\% range includes zero [$-$0.004, 0.046]. Before costs, ridge even earned more than owning every industry equally, 11.5\% a year against 10.3\%. After costs it earned less, 9.2\% against 10.2\%, and its Sharpe ratio was 0.04 lower [$-$0.19, $+$0.11]. Momentum over 12 months showed no clear edge either: its Sharpe ratio was only 0.01 higher [$-$0.15, $+$0.16]. So a faint pattern may remain, but it did not pay after costs.
+
+The fade itself is clear. Ridge's score fell from 0.092 to 0.028 (Figure~\ref{fig:decade}). That is a fall of 0.064, with a range from 0.035 to 0.092, so luck is an unlikely explanation.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1.45cm, y=15cm, font=\footnotesize]
+    \foreach \y in {0.05,0.10,0.15} \draw[black!15] (0.4,\y) -- (8.6,\y);
+    \foreach \y in {0,0.05,0.10,0.15} \node[left, note] at (0.4,\y) {\y};
+    \draw[axis] (0.4,0) -- (8.6,0);
+    \foreach \x/\m/\lo/\hi/\d in {1/0.054/0.021/0.088/1950s, 2/0.134/0.100/0.167/1960s, 3/0.116/0.069/0.162/1970s, 4/0.073/0.023/0.121/1980s, 5/0.083/0.048/0.117/1990s, 6/0.018/-0.025/0.062/2000s, 7/0.033/-0.004/0.069/2010s, 8/0.036/0.000/0.072/2020s} {
+      \draw[win, line width=0.9pt] (\x,\lo) -- (\x,\hi);
+      \fill[win] (\x,\m) circle (2pt);
+      \node[above, note, fill=white, inner sep=1pt, outer sep=1.5pt] at (\x,\hi) {\m};
+      \node[below] at (\x,-0.03) {\d};
+    }
+    \draw[black!60, densely dashed] (5.5,-0.03) -- (5.5,0.20);
+    \node[left, note] at (5.45,0.195) {first test};
+    \node[right, note] at (5.55,0.195) {final test, run once};
+  \end{tikzpicture}
+  \caption{How well ridge ranked US industries in each decade. The dots are the average scores (0 is guessing), and the lines are their 90\% ranges.}
+  \label{fig:decade}
+\end{figure}
+
+Momentum among large US companies also went flat: in Kenneth French's data, past winners beat past losers by 7.7 points a year in 1927 to 1999, but only by 0.8 since 2000 [$-$5.1, $+$6.3].
+
+\section{Discussion}
+\label{sec:discussion}
+
+Why is danger easier to rank than winners? Swings tend to last: a stock that was wild last month will probably be wild next month too. Returns do not repeat like that, so past prices say much less about which stock will rise. Large companies are also watched closely, so an easy edge is likely to be found quickly by others.
+
+Why might an edge fade? One possible reason is that investors discovered the pattern and traded on it until little was left. It may also have disappeared for other reasons. Part of the fall could even be hindsight, because some of the ten measures were already known to work in the earlier years. Our tests show that it faded, not why. The timing fits earlier work: \citet*{arnott2018} find the same for industry momentum, and \citet{mclean2016} and \citet*{green2017} report a similar fade for other patterns.
+
+\citet*{avramov2023} find that buying on machine learning signals still paid in recent years, and we do not. Three differences could explain it. They use deep learning with many more measures, while our two models see only ten. They include very small and distressed companies, where much of the profit comes from, while we test only the S\&P 500. And their data ends in 2017, before most of our test years. We cannot tell which of these matters most.
+
+In all three tests, a simple rule came close to the models or beat them: owning every stock equally for winners, HAR for danger, and 12-month momentum for industries. This does not make machine learning useless on stocks. We chose the ten measures with some hindsight, but ridge found on its own that the last 12 months mattered most for the industries. On danger, LightGBM got a little more out of the same information than ridge. But a model can still lose to a simple rule, and its score alone does not show that. Before trusting one, we would ask what the simplest rule scores on the same test, and what is left after costs.
+
+\section{Limits}
+\label{sec:limits}
+
+Our results do not prove everything. They do not show:
+
+\begin{itemize}
+  \item \textbf{That machine learning can never pick winners.} We tested two models with a limited set of free data on large US companies. Other models, other information or smaller companies could give a different answer.
+  \item \textbf{That another design would fail too.} We tried one: 50 stocks in equal amounts, changed every month, with the same cost for every trade. The stock data also starts only in 2008.
+  \item \textbf{That we chose the ten measures without hindsight.} Earlier studies had already linked them to returns, partly in years that we test on.
+  \item \textbf{That the danger ranking is worth money.} It says which stocks will swing, not in which direction. We did not test it as a strategy, or against the volatility implied by option prices, one of the best predictors \citep{christensen2023}.
+  \item \textbf{That there was no small gain at all.} In 2013 to 2023, our test would detect a Sharpe gain of about 0.25 over owning every stock equally four times out of five (80\% power). In 2024 to 2026 it takes about 0.7, because three years are short. For ridge's score, it takes about 0.03 and 0.04 in these two periods. We could have missed anything smaller.
+  \item \textbf{Anything about brand-new years.} Every year we kept for a final test is now used. That is why our test of the quarterly reports is only exploratory, and a new idea would have to wait for new data.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Can machine learning predict stocks? In our tests, it could not tell which large US stocks would rise the most, even with company financials. It could rank which ones would swing the most, a little better than simple guesses, but mostly because it saw more information. On industries, it found a real pattern before 2000, but a simple rule earned as much. Since then, a faint pattern may remain, but it did not pay after costs. A good score means little until it is compared with something simple.
+
+Future work could test smaller companies, measures of how cheap a stock is, or whether the danger ranking helps investors build calmer portfolios.
+
+\section*{Code, data and use of AI}
+
+The code, the saved results and the list of all runs are at \url{https://github.com/JTamag/ml-vs-momentum}. The stock prices are not, because one source does not allow sharing them.
+
+This is a personal project, started out of curiosity about where machine learning and financial markets meet. The author chose the topic, selected the tests, ran them and takes responsibility for all the content. Claude, an AI assistant, helped plan the tests, write the code, check the numbers and draft the text.
+
+\renewcommand{\bibfont}{\small}
+\setlength{\bibsep}{1pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Settings}
+\label{sec:settings}
+
+\begin{table}[!ht]
+  \centering
+  \caption{Settings of the models and the test. The model settings were fixed before the first test.}
+  \label{tab:settings}
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Ridge & Penalty $\lambda = 1$, no intercept, solved exactly with NumPy \\
+    LightGBM & 300 trees, each adding 3\% of its correction (learning rate 0.03) \\
+    & Each tree sees a random 80\% of the rows and 80\% of the measures \\
+    & 7, 15 or 31 leaves with at least 200 or 1,000 rows each, chosen every December \\
+    & The average of five models that differ only in their random seed \\
+    \addlinespace
+    Learning starts & 2008 for stocks (end of 2011 with financials), 1928 for industries \\
+    Portfolio & 50 stocks or 10 industries, equal amounts, traded at the next day's close \\
+    Costs & 0.2\% of everything bought or sold \\
+    Score & Spearman rank correlation every month, then the average \\
+    90\% ranges & Circular block bootstrap, 10,000 resamples, 5th to 95th percentile \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \end{document}
