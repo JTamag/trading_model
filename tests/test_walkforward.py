@@ -9,7 +9,7 @@ from mvm.engine import walkforward as WF
 
 
 def trading_days(start, end):
-    """Weekdays without Christmas and New Year's Day, enough for the plan's worked example."""
+    """Weekdays without Christmas and New Year's Day, enough for a worked example by hand."""
     days = pd.bdate_range(start, end)
     return days[~((days.month == 12) & (days.day == 25)) & ~((days.month == 1) & (days.day == 1))]
 
@@ -132,7 +132,7 @@ def test_results_are_ranked_among_the_stocks_that_could_be_picked():
     assert out[["A", "C", "B"]].tolist() == [-0.5, 0.0, 0.5] and np.isnan(out["D"])
 
 
-# Leak tests (the plan: 200 made-up stocks, 60 months, a fixed seed)
+# Leak tests (200 made-up stocks, 60 months, a fixed seed)
 
 def test_changing_later_prices_changes_no_earlier_prediction():
     prices = made_up()
@@ -202,7 +202,7 @@ def test_momentum_through_the_walk_forward_test_matches_the_backtest(monkeypatch
     assert np.abs(a["net"] - b["net"]).max() < 1e-12
 
 
-# Running a model as an experiment (step 6)
+# Running a model as an experiment
 
 def test_a_model_runs_through_2013_to_2023_and_is_saved(member_history, monkeypatch, capsys):
     import json

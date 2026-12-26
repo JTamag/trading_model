@@ -211,7 +211,7 @@ def test_nothing_is_decided_before_the_first_decision(monkeypatch):
     assert daily["Momentum (with costs)"].iloc[0] != 0.0   # positions earn from the first day of the window
 
 
-# Step 3: the backtest with drift, departures and index membership
+# The backtest with drift, departures and index membership
 
 import old_baseline as OLD
 

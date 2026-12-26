@@ -19,9 +19,9 @@ import pandas as pd
 
 from mvm.engine import walkforward as WF
 
-RIDGE_PENALTY = 1.0     # fixed in the plan; never tuned
+RIDGE_PENALTY = 1.0     # fixed before the first run; never tuned
 
-# LightGBM, all fixed in the plan: six combinations of leaves and minimum rows per leaf,
+# LightGBM, all fixed before the first run: six combinations of leaves and minimum rows per leaf,
 # chosen on the last 24 months of each training set, then five seeds averaged
 LEAVES = (7, 15, 31)
 MIN_ROWS = (200, 1000)
@@ -56,7 +56,7 @@ def predict_ridge(model: pd.Series, X: pd.DataFrame) -> pd.Series:
 
 
 def lgb_params(leaves: int, min_rows: int, seed: int, **extra) -> dict:
-    """The plan's LightGBM settings; only leaves, min_rows and seed change.
+    """The fixed LightGBM settings; only leaves, min_rows and seed change.
 
     learning_rate: each tree adds only 3% of its correction, so no single tree dominates
     num_leaves: the most end points a tree may have (more leaves, more detailed rules)

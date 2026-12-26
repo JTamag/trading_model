@@ -136,7 +136,7 @@ def backtest(prices: pd.DataFrame, W: pd.DataFrame, cost_bps: float, delay: int,
     drift, their weights then move with prices. At a trade, turnover is the sum of
     |target - weight| over stocks, not cash, and its cost comes off the next day's return.
     A holding whose prices stop becomes cash at no cost. drift=False keeps the weights at
-    the targets every day, as the backtest did before step 3.
+    the targets every day, as the backtest did in experiments 1 and 2.
 
     attrs["contribution"] gives each stock's weight times return, summed over the days: what
     it added to the gross returns (summed, not compounded).
@@ -302,7 +302,7 @@ def load_members():
 
 
 def rsp_check() -> dict:
-    """Step 3's check: our equal-weight portfolio before costs against RSP, 2013 to 2023.
+    """A check: our equal-weight portfolio before costs against RSP, 2013 to 2023.
 
     RSP holds the S&P 500 at equal weights; its adjusted close already includes its fees.
     It passes if the yearly returns differ by at most 1 point and the monthly returns

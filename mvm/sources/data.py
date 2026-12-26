@@ -47,17 +47,17 @@ BENCHMARK_SYMBOLS = ["SPY", "RSP"]
 PRICE_COLUMNS = ["date", "adj_close", "close", "volume", "dollar_volume", "source"]
 KEY_NAMES = ("TIINGO_API_KEY", "NASDAQ_DATA_LINK_API_KEY")
 
-TIINGO_PER_HOUR = 45                            # Tiingo allows 50; the plan says at most 45
+TIINGO_PER_HOUR = 45                            # Tiingo allows 50; we stay at 45
 TIINGO_PER_DAY = 950                            # Tiingo allows 1,000
 TIINGO_SYMBOLS_PER_MONTH = 470                  # Tiingo allows 500 different symbols a month
 AGREE_WITHIN = 0.001                            # 0.1 percentage points of daily return
-AGREE_SHARE = 0.99                              # the plan's rule, over the whole overlap
+AGREE_SHARE = 0.99                              # the share that must agree, over the whole overlap
 ONE_BAD_PRICE = 2                               # one wrong price spoils two returns: always allowed
 SAME_COMPANY_SHARE = 0.90                       # below this on one old ticker: another company's prices
 MIN_SHARED_RETURNS = 20                         # fewer than this is too little to compare
 EDGE_GAP_DAYS = 10                              # look for a second source only past this many missing days
 
-# Symbols to try first, from the plan. Each must still pass every check.
+# Symbols to try first. Each must still pass every check.
 HINTS = {
     "GPS-202202": [("yahoo", "GAP")], "WLTW-202201": [("yahoo", "WTW")], "HFC-202106": [("yahoo", "DINO")],
     "ADS-202006": [("yahoo", "BFH")], "ESV-201603": [("tiingo", "VAL")], "SAI-201309": [("yahoo", "LDOS")],
@@ -344,7 +344,7 @@ def member_days(rows: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DatetimeIndex:
 
 
 def check_series(index: pd.DatetimeIndex, rows: pd.DataFrame, days: pd.DatetimeIndex, reason: str) -> str:
-    """The plan's rejection rules. Returns '' if the series is usable, else why not."""
+    """The rejection rules. Returns '' if the series is usable, else why not."""
     if len(index) == 0:
         return "nothing came back"
     member = member_days(rows, days)
@@ -373,7 +373,7 @@ def agreement(a: pd.Series, b: pd.Series) -> tuple[float, int]:
 
 
 def disagrees(share: float, n: int) -> bool:
-    """The plan's overlap rule: fewer than 99% of shared returns agree within 0.1 points.
+    """The overlap rule: fewer than 99% of shared returns agree within 0.1 points.
 
     On a short overlap (under 200 returns) a single wrong price in one source would break
     that rule on its own, so up to two disagreeing returns (one bad price) are allowed.
@@ -409,7 +409,7 @@ def missing_edges(df: pd.DataFrame, member: pd.DatetimeIndex) -> int:
 def download_order(groups: dict, reasons: dict) -> list[str]:
     """Current members first, then former members of the test years (2013 on), then the rest.
 
-    Tiingo's monthly budget is spent first where the plan's limit is strict (2% missing in
+    Tiingo's monthly budget is spent first where the limit is strict (2% missing in
     test years); if it runs out, the gaps fall in 2008-2012, where the limit is 10%.
     """
     test_start = pd.Timestamp("2013-01-01")
@@ -443,7 +443,7 @@ def ticker_until(rows: pd.DataFrame, symbol: str) -> pd.Timestamp | None:
 
 
 def candidates(cid: str, rows: pd.DataFrame, pinned: tuple[str, str] | None) -> list[tuple[str, str]]:
-    """Sources to try: Yahoo, then Tiingo, then WIKI, as the plan orders them.
+    """Sources to try: Yahoo, then Tiingo, then WIKI, in that order.
 
     For a company that left the index before WIKI stopped (March 2018), WIKI holds its
     whole history, so WIKI is tried before Tiingo. That saves Tiingo's scarce requests
@@ -587,7 +587,7 @@ def wiki_comparison(df: pd.DataFrame, rows: pd.DataFrame, wiki,
     set when one ticker's period agrees less than 90%, which means another company's
     prices. Small differences are not a problem here: WIKI itself has wrong closes on some
     days (5 February 2018 for every stock) and misses some dividends in its last months.
-    The plan's 99% rule applies where two sources are joined (see resolve and splice).
+    The 99% rule applies where two sources are joined (see resolve and splice).
     Tickers in skip are WIKI series known to hold another company's prices.
     """
     agree, total = 0.0, 0

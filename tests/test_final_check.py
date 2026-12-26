@@ -1,4 +1,4 @@
-"""Tests for the final check (step 7), on made-up member prices that run to mid-2024."""
+"""Tests for the final check, on made-up member prices that run to mid-2024."""
 import json
 import re
 

@@ -36,7 +36,7 @@ def numbers_on(fig):
 
 
 def test_every_bar_carries_its_number_and_a_bar_below_zero_has_room():
-    fig = CH.danger_staircase(pd.Series([0.191, 0.222, 0.249, 0.294, 0.388], index=range(1, 6)))
+    fig = CH.winners_staircase(pd.Series([0.191, 0.222, 0.249, 0.294, 0.388], index=range(1, 6)))
     assert numbers_on(fig) == ["19%", "22%", "25%", "29%", "39%"]
     link = pd.Series([0.2, -0.1, 0.3, 0.0, 0.1, 0.25] * 2, index=range(1, 13))
     fig = CH.three_month_pattern(link)
@@ -401,8 +401,8 @@ def test_the_pictures_are_drawn_from_the_saved_results(tmp_path, monkeypatch, ca
 
     CH.main()
     drawn = sorted((tmp_path / "docs").iterdir())
-    assert [p.name for p in drawn] == ["by_decade.png", "danger_2013_2023.png", "danger_two_periods.png",
-                                       "hidden_bet.png", "longer_momentum.png", "main.png", "momentum_line.png",
+    assert [p.name for p in drawn] == ["by_decade.png", "danger_two_periods.png", "hidden_bet.png",
+                                       "longer_momentum.png", "main.png", "momentum_line.png",
                                        "random_pickers.png", "ten_thousand.png", "three_month_pattern.png",
                                        "what_ridge_learned.png", "winners_1950_1999.png", "with_financials.png",
                                        "with_financials_2024_2026.png"]

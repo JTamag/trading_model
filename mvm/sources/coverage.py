@@ -8,7 +8,7 @@ Two checks use returns, and only before HOLDOUT_START: daily moves above 50% (a 
 split looks like one) and pairs of companies holding the same price history.
 
 Run: python -m mvm.sources.coverage   prints the report, writes results/coverage/ and the chart
-                                      docs/coverage_by_year.png (shown in the README)
+                                      docs/coverage_by_year.png (shown in docs/DETAILS.md)
 """
 from __future__ import annotations
 
@@ -143,7 +143,7 @@ def survivor_agreement(symbols: pd.DataFrame, progress: dict) -> tuple[float, in
 
 
 def save_chart(by_year: pd.DataFrame, path) -> None:
-    """Bars of the missing share by year, with the plan's limits (none for the final-check years)."""
+    """Bars of the missing share by year, with the limits set in advance (none for the final-check years)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

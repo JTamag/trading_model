@@ -1,6 +1,7 @@
 # Experiment log
 
-
+"The plan" and the step numbers below refer to a private work plan. The rules of each run are in the code at the
+commit listed in `results/runs.csv`.
 
 | # | Date | What changed | Key result (net of costs) | Kept? | Notes |
 |---|------|--------------|---------------------------|-------|-------|

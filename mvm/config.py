@@ -16,17 +16,15 @@ START = "2010-01-01"
 # on those years for the paper, with no model.
 HOLDOUT_START = "2024-01-01"
 
-# Test years for the strategies (step 4 on): the first decision is the close of this day and
+# Test years for the strategies (from experiment 3 on): the first decision is the close of this day and
 # every strategy starts in cash, so returns run from 3 January 2013 to the last day before
 # HOLDOUT_START.
 FIRST_DECISION = "2012-12-31"
 
-#Research benchmark, since spy is not available in EU we will watch it but map to VUAA
-
+# Research benchmark: a fund that follows the S&P 500
 BENCHMARK = "SPY"
-TRADING_MAP = { "SPY" : "VUAA.DE" }
 
-# The 40 hand-picked stocks used before step 3 (get_prices, explore.py). They are companies
+# The 40 hand-picked stocks used in experiments 1 and 2 (get_prices, explore.py). They are companies
 # that are big today, so they carry survivorship bias. The backtest now uses the S&P 500
 # members of each day instead (universe.py, data.load_panel).
 UNIVERSE = [
@@ -40,7 +38,6 @@ UNIVERSE = [
 LOOKBACK = 126 #trading days, 6 months
 SKIP = 21 #trading days, skip most recent month
 TOP_N = 50 #top N stocks to hold, about a tenth of the S&P 500 (10 of 500 would be the top 2%)
-TREND_WINDOW = 200 #market trend filter, hold cash if benchmark < its 200 avg
 
 # Execution model.
 # Signal is computed at the close of day t. DELAY=2 means we trade at the close of
@@ -48,6 +45,4 @@ TREND_WINDOW = 200 #market trend filter, hold cash if benchmark < its 200 avg
 DELAY = 2
 
 # Cost per side (each buy or each sell), in basis points. 20 bps = 0.20%.
-# Placeholder: spread + FX conversion. Replace with real numbers from your broker.
-# If direct mapping is taken in place this value might be altered to 0 since ur trading in euros.
 COST_BPS_PER_SIDE = 20

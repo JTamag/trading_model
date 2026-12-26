@@ -19,7 +19,6 @@ the labels; a missing value (too little history) becomes 0, the middle.
 """
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from mvm.engine import baseline as B

@@ -13,12 +13,12 @@ but not 30 November (known 2 January).
 Months: training starts with the decision of 31 January 2008. The model trained at the end of a
 December makes that decision and the next eleven: tests run from 31 December 2012 to 30 November
 2023, so returns cover January 2013 to December 2023. The decision of 29 December 2023 belongs
-to the final check (step 7).
+to the final check (final_check.py).
 
 Score: the Spearman rank correlation between prediction and result, each month, then averaged.
 
-Run: python -m mvm.engine.walkforward                       step 5's check: momentum through the test
-     python -m mvm.engine.walkforward --model ridge         a model through the test, with the plan's report
+Run: python -m mvm.engine.walkforward                       checks that momentum through the test matches the backtest
+     python -m mvm.engine.walkforward --model ridge         a model through the test, with its report
      python -m mvm.engine.walkforward --model lightgbm --save NAME --note "..."   and save it as an experiment
 """
 from __future__ import annotations
@@ -145,7 +145,7 @@ def momentum_through_walk_forward(prices: pd.DataFrame, members: pd.DataFrame | 
                                   top_n: int = C.TOP_N) -> pd.DataFrame:
     """Momentum as a 'model' that learns nothing: its prediction is the momentum signal.
 
-    Its weights must match baseline.target_weights for the same months (step 5's check).
+    Its weights must match baseline.target_weights for the same months (see check_momentum).
     """
     px = B.carry_gaps(prices)
     mom = B.momentum_signal(px, C.LOOKBACK, C.SKIP)
@@ -159,7 +159,7 @@ def momentum_through_walk_forward(prices: pd.DataFrame, members: pd.DataFrame | 
 
 
 def check_momentum() -> None:
-    """Step 5's check on the real data: momentum through the walk-forward test against the backtest.
+    """A check on the real data: momentum through the walk-forward test against the backtest.
 
     Prints only the largest daily difference between the two (no strategy results).
     """
@@ -176,7 +176,7 @@ def check_momentum() -> None:
 
 
 def run_model(name: str, save: str | None = None, note: str = "") -> dict:
-    """One model through the walk-forward test (2013-2023), with the plan's report (step 6).
+    """One model through the walk-forward test (2013-2023), with its report (report.py).
 
     Prints the report; with save, records the run like experiment 3 (results folder, runs.csv).
     Equal weight and momentum are measured over the same days, through the same backtest.
@@ -289,10 +289,10 @@ def run_model(name: str, save: str | None = None, note: str = "") -> dict:
 
 
 def main(argv=None) -> None:
-    parser = argparse.ArgumentParser(description="The walk-forward test (step 5) and the model experiments (step 6)")
+    parser = argparse.ArgumentParser(description="The walk-forward test and the model experiments")
     parser.add_argument("--model", choices=sorted(MODELS),
-                        help="run this model through the test and print the plan's report "
-                             "(without it: step 5's check that momentum matches the backtest)")
+                        help="run this model through the test and print its report "
+                             "(without it: check that momentum matches the backtest)")
     parser.add_argument("--save", metavar="NAME", help="with --model, save the run to results/exp_NNN_NAME/")
     parser.add_argument("--note", default="", help="one line: what this run is")
     args = parser.parse_args(argv)

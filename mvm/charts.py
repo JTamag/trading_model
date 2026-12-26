@@ -191,16 +191,6 @@ def main_picture(winners: list[pd.Series], swings: list[pd.Series]) -> Figure:
     return fig
 
 
-def danger_staircase(real_swing: pd.Series) -> Figure:
-    """How much the stocks in each fifth of the model's ranking really swung, on average."""
-    fig, ax = new_chart("The stocks the model feared swung most",
-                        "How much prices really swung in the next month, as a yearly\n"
-                        "rate, S&P 500 stocks in five equal groups, 2013 to 2023",
-                        box=(0.03, 0.13, 0.94, 0.62))
-    danger_bars(ax, real_swing)
-    return fig
-
-
 def danger_two_periods(before: pd.Series, newest: pd.Series) -> Figure:
     """The same bars for 2013 to 2023 and for the newest years, side by side on one scale. The title
     follows the numbers: it says "both times" only if the most feared group swung most in both."""
@@ -418,7 +408,6 @@ def main() -> None:
                for ridge in (snapshot(RETURNS), snapshot(RETURNS_FINAL)["models"]["Ridge"])]
     pictures = {"main": main_picture(winners, [fifths["real_swing"], newest["real_swing"]]),
                 "ten_thousand": ten_thousand(after_costs),
-                "danger_2013_2023": danger_staircase(fifths["real_swing"]),
                 "danger_two_periods": danger_two_periods(fifths["real_swing"], newest["real_swing"]),
                 "three_month_pattern": three_month_pattern(pattern["link"]),
                 "hidden_bet": hidden_bet(bets, bets_end),

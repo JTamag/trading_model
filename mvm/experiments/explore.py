@@ -36,7 +36,7 @@ def main(ticker: str = BENCHMARK) -> None:
     for d, v in r.nsmallest(5).items():
         print(f"  {d.date()}  {v: 7.2%}")
 
-    # Figure 1 - Distribuition
+    # Figure 1 - Distribution
     fig, ax = plt.subplots(1,2,figsize=(12,4.5))
     ax[0].hist(r,bins=120,density=True,alpha=0.6,label="actual")
     x = np.linspace(r.min(),r.max(),400)
@@ -46,7 +46,7 @@ def main(ticker: str = BENCHMARK) -> None:
     stats.probplot(r,dist= "norm",plot= ax[1])
     ax[1].set_title(f"QQ plot (points off the line at the ends = fat tails)")
     fig.tight_layout()
-    fig.savefig(FIG_DIR / f"{ticker}_distribuition.png",dpi=130)
+    fig.savefig(FIG_DIR / f"{ticker}_distribution.png",dpi=130)
 
     # Figure 2 - Rolling volatility
     fig, ax = plt.subplots(figsize=(12,4))

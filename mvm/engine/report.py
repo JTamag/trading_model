@@ -1,4 +1,4 @@
-"""The plan's report for a model run through the walk-forward test (step 6).
+"""The report for a model run through the walk-forward test.
 
 ic_summary()    how well the scores ranked next month's results: the average monthly rank
                 correlation, the share of months above zero and its t-statistic
@@ -57,13 +57,13 @@ def model_report(predictions: pd.DataFrame, labels: pd.DataFrame, prices: pd.Dat
                  allowed: pd.DataFrame, others: pd.DataFrame, last_day: dict | None = None,
                  bankrupt=(), end=None, top_n: int = C.TOP_N, resamples: int = I.RESAMPLES,
                  cash: pd.Series | None = None) -> dict:
-    """The plan's report for one model.
+    """The report for one model.
 
     predictions: one row per test decision (walk_forward's output). labels: next month's
     results for the rank correlation. others: daily returns after costs of the strategies to
     compare with (columns such as equal weight and momentum), covering the same days.
     Returns run from the first day the first decision earns (its row + DELAY) to end, by
-    default the last price; every portfolio goes through the step 3 backtest. With cash, the
+    default the last price; every portfolio goes through the backtest in baseline.py. With cash, the
     Sharpe ratios use the returns minus cash (baseline.perf_stats).
     """
     end = pd.Timestamp(end) if end is not None else prices.index[-1]
@@ -107,7 +107,7 @@ def model_report(predictions: pd.DataFrame, labels: pd.DataFrame, prices: pd.Dat
 
 
 def verdict(ranges: pd.DataFrame) -> str:
-    """The plan's rule: the model counts as better only if its Sharpe after costs beats both
+    """The rule, fixed before the first run: the model counts as better only if its Sharpe after costs beats both
     equal weight and momentum, with both 90% ranges fully above zero. If only one range is,
     say which comparison it won; if neither is, there is no evidence that the model helps."""
     won = ranges.loc[ranges["sharpe_low"] > 0, "versus"].tolist()

@@ -1,4 +1,4 @@
-"""Step 7: the final check, run once on the years nothing has seen (January 2024 onwards).
+"""The final check, run once on the years nothing has seen (January 2024 onwards).
 
 python -m mvm.experiments.final_check --rehearsal   the same run with 2022-2023 as the final period, on data
                                                     before the holdout, to catch a crash before the real run;
@@ -8,7 +8,7 @@ python -m mvm.experiments.final_check               the real run, January 2024 t
 
 Every strategy runs as before: momentum, equal weight, SPY and RSP, and ridge and LightGBM
 retrained each December (2023, 2024 and 2025) on earlier months only, choosing settings as in
-step 6. The first decision is 29 December 2023. The result is saved before it is printed, so a
+experiments 4 and 5. The first decision is 29 December 2023. The result is saved before it is printed, so a
 crash after seeing it cannot allow a second run. Seven other scripts read data from 2024 on:
 replay.py, which rebuilds the same run for its daily results, explain.py, which compares its picks
 with random ones, danger.py --final, industries.py --final and with_financials.py --final, which
@@ -184,7 +184,7 @@ def save(folder, result: dict, once: bool) -> None:
 
 
 def main(argv=None, today=None) -> None:
-    parser = argparse.ArgumentParser(description="Step 7: the final check, run once")
+    parser = argparse.ArgumentParser(description="The final check, run once")
     parser.add_argument("--rehearsal", action="store_true",
                         help="treat 2022-2023 as the final period (data before the holdout only)")
     args = parser.parse_args(argv)

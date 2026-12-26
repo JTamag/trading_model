@@ -68,7 +68,7 @@ def test_agreement_counts_returns_within_a_tenth_of_a_point():
 def test_the_overlap_rule_allows_one_bad_price_but_no_more():
     assert not D.disagrees(190 / 192, 192)      # one bad price in a short overlap
     assert D.disagrees(188 / 192, 192)          # two bad prices
-    assert not D.disagrees(2680 / 2700, 2700)   # 99.3%: the plan's 99% rule
+    assert not D.disagrees(2680 / 2700, 2700)   # 99.3%: the 99% rule
     assert D.disagrees(2660 / 2700, 2700)       # 98.5%
 
 
@@ -503,7 +503,7 @@ def test_a_hand_decision_can_cover_a_day_the_check_did_not_flag(monkeypatch):
     assert np.allclose(out["adj_close"].pct_change().dropna(), right["adj_close"].pct_change().dropna())
 
 
-# Kenneth French's momentum portfolios (step 4's cross-check)
+# Kenneth French's momentum portfolios (the cross-check)
 
 FRENCH_SAMPLE = """This file was created using the 202611 CRSP database.
 
